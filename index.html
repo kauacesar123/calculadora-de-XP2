@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora Anime Brawlers</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#16141f;color:#f2f1f7}
+  main{max-width:480px;margin:0 auto}
+  h1{font-size:1.35rem;margin:4px 0 16px}
+  .card{background:#242131;border-radius:14px;padding:16px;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label{display:block;font-size:.85rem;color:#b9b5cc}
+  input,select{width:100%;margin-top:4px;padding:10px;font-size:1rem;border-radius:8px;border:1px solid #46415c;background:#16141f;color:#fff}
+  .check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.95rem;color:#fff}
+  .check input{width:20px;height:20px;margin:0}
+  .tempo{font-size:2.2rem;font-weight:800;color:#45f0ee;margin:4px 0 8px}
+  .linha{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #3a354e}
+  .aviso{font-size:.85rem;color:#ffd45e;margin:8px 0 0}
+  summary{cursor:pointer;font-weight:600}
+  details .grid{margin-top:12px}
+  button.botao{border:0;font-size:1rem;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>Calculadora de XP · Anime Brawlers</h1>
+
+  <section class="card">
+    <div class="grid">
+      <label>Raridade<select id="raridade">
+        <option value="1">Comum</option>
+        <option value="1.25">Raro</option>
+        <option value="1.5">Épico</option>
+        <option value="2">Lendário</option>
+        <option value="7.5">Mítico</option>
+        <option value="12">Secreto</option>
+      </select></label>
+      <label>Mundo das estrelas<select id="mundo"></select></label>
+      <label>Level atual<input id="de" type="number" inputmode="numeric" min="1" max="100" value="70"></label>
+      <label>Level desejado<input id="ate" type="number" inputmode="numeric" min="2" max="100" value="80"></label>
+      <label>Estrelas por vez<select id="estrelas">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="5">5</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select></label>
+    </div>
+    <label class="check"><input id="pass" type="checkbox">Game Pass 2x velocidade</label>
+    <label class="check"><input id="titulo" type="checkbox">Conquista 1,25x velocidade</label>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <div>Tempo estimado</div>
+    <div class="tempo" id="tempo"></div>
+    <div class="linha"><span>XP necessário</span><strong id="xp"></strong></div>
+    <div class="linha"><span>Estrelas para abrir</span><strong id="qtd"></strong></div>
+    <div class="linha"><span>Estrelas por hora</span><strong id="taxa"></strong></div>
+    <p class="aviso" id="aviso"></p>
+  </section>
+
+  <details class="card">
+    <summary>Ajustar valores do jogo</summary>
+    <div class="grid">
+      <label>XP do comum (mundo escolhido)<input id="xpComum" type="number" min="0"></label>
+      <label>XP do raro (mundo escolhido)<input id="xpRaro" type="number" min="0"></label>
+      <label>Chance do comum (%)<input id="chComum" type="number" min="0" max="100" value="84"></label>
+      <label>Chance do raro (%)<input id="chRaro" type="number" min="0" max="100" value="10"></label>
+      <label>Por hora, 1 estrela<input id="h1" type="number" min="1" value="700"></label>
+      <label>Por hora, 2 estrelas<input id="h2" type="number" min="1" value="1400"></label>
+      <label>Por hora, 2 estrelas<input id="h2" type="number" min="1" value="1400"></label>
+      <label>Por hora, 3 estrelas<input id="h3" type="number" min="1" value="2100"></label>
+      <label>Por hora, 5 estrelas<input id="h5" type="number" min="1" value="3500"></label>
+      <label>Por hora, 5 estrelas<input id="h5" type="number" min="1" value="3500"></label>
+      <label>Por hora, 6 estrelas<input id="h6" type="number" min="1" value="4200"></label>
+    </div>
+    <p class="aviso">Mudanças aqui valem até fechar a página.</p>
+  </details>
+</main>
+
+<script>
+// [XP do comum, XP do raro]. Mundos 4, 5 e 6 são estimados.
+const mundos = {1:[27,88],2:[181,396],3:[369,737],4:[534,1070],5:[700,1400],6:[865,1740],7:[1030,2070],8:[1220,2450]};
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString('pt-BR');
+
+for (const m in mundos) $('mundo').add(new Option('Mundo ' + m + (m >= 4 && m <= 6 ? ' (estimado)' : ''), m));
+$('mundo').value = 8;
+
+function carregarMundo() {
+  [$('xpComum').value, $('xpRaro').value] = mundos[$('mundo').value];
+}
+
+// XP para passar do level L ao próximo
+function xpDoLevel(L, mult) {
+  return mult * (L <= 80 ? 780 * L : 62400 * Math.pow(1.4, L - 80));
+}
+
+function limpar(msg) {
+  for (const id of ['tempo','xp','qtd','taxa']) $(id).textContent = '-';
+  $('aviso').textContent = msg;
+}
+
+function calcular() {
+  const de = Number($('de').value), ate = Number($('ate').value), mult = Number($('raridade').value);
+  if (!Number.isInteger(de) || !Number.isInteger(ate) || de < 1 || ate > 100 || ate <= de)
+    return limpar('Use levels de 1 a 100, com o desejado maior que o atual.');
+
+  let xp = 0;
+  for (let L = de; L < ate; L++) xp += xpDoLevel(L, mult);
+
+  const media = $('xpComum').value * $('chComum').value / 100 + $('xpRaro').value * $('chRaro').value / 100;
+  const taxa = $('h' + $('estrelas').value).value * ($('pass').checked ? 2 : 1) * ($('titulo').checked ? 1.25 : 1);
+  if (!(media > 0) || !(taxa > 0)) return limpar('Confira os valores em "Ajustar valores do jogo".');
+
+  const qtd = Math.ceil(xp / media);
+  const min = Math.ceil(qtd / taxa * 60);
+  $('tempo').textContent = min < 60 ? min + ' min' : Math.floor(min / 60) + 'h ' + String(min % 60).padStart(2, '0') + 'min';
+  $('xp').textContent = fmt(xp);
+  $('qtd').textContent = fmt(qtd);
+  $('taxa').textContent = fmt(taxa);
+
+  const avisos = [];
+  if (de < 70 || ate > 90) avisos.push('Fora da faixa 70 a 90 o cálculo não foi conferido.');
+  if (mult === 12) avisos.push('Secreto abaixo do level 80 é estimativa.');
+  if ($('mundo').value >= 4 && $('mundo').value <= 6) avisos.push('O XP deste mundo é estimado.');
+  if ($('estrelas').value !== '1') avisos.push('Confira a quantidade por hora com ' + $('estrelas').value + ' estrelas.');
+  $('aviso').textContent = avisos.join(' ');
+}
+
+$('mundo').addEventListener('input', carregarMundo);
+document.addEventListener('input', calcular);
+document.addEventListener('change', calcular);
+carregarMundo();
+calcular();
+</script>
+</body>
+</html>
